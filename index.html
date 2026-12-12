@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BrainPay — Вход</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="brainpay-mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== ЗАГРУЗЧИК (CLASSIC интро) ===== -->
+<div id="bp-loader" class="hidden">
+  <div id="bp-stack">
+    <div class="bp-disc"></div>
+    <svg class="bp-ring bp-r1" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="6 94"/></svg>
+    <svg class="bp-ring bp-r2" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="6 94"/></svg>
+    <div class="bp-orb" style="--d:3.1s;--c:var(--md-secondary)"><i></i></div>
+    <div class="bp-orb" style="--d:4.3s;--c:var(--md-tertiary);animation-delay:-1.4s"><i></i></div>
+    <div class="bp-orb" style="--d:5.6s;--c:var(--md-primary);animation-delay:-3s"><i></i></div>
+    <svg id="bp-shape" viewBox="-50 -50 100 100" aria-hidden="true"><path id="bp-path"/></svg>
+  </div>
+  <p class="bp-lbl">Загрузка</p>
+</div>
+
+<!-- ===== ЭКРАН ВХОДА / РЕГИСТРАЦИИ ===== -->
+<div id="bp-auth" class="bp-fade-in">
+  <div class="auth-card">
+    <div class="auth-head">
+      <h1 class="auth-title" id="authTitle">Вход</h1>
+      <div class="auth-head-controls">
+        <button class="bp-top-btn" id="langToggle" type="button" aria-label="Язык / Тіл">
+          <span id="langLabel">RU</span>
+        </button>
+        <button class="bp-top-btn" id="themeToggle" type="button" aria-label="Тема / Тақырып">
+          <svg class="bp-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-sun"></use></svg>
+          <svg class="bp-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-moon"></use></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="auth-divider"></div>
+
+    <form id="authForm" novalidate>
+      <div id="authRegName" class="field hidden">
+        <input type="text" id="authRegNameInput" placeholder=" " autocomplete="name">
+        <label for="authRegNameInput" data-i18n="nameLabel">Имя и фамилия</label>
+      </div>
+
+      <div class="field">
+        <input type="text" id="authLogin" placeholder=" " required autocomplete="username">
+        <label for="authLogin" data-i18n="loginLabel">Логин</label>
+      </div>
+
+      <div class="field">
+        <input type="password" id="authPass" placeholder=" " required autocomplete="current-password">
+        <label for="authPass" data-i18n="passLabel">Пароль</label>
+        <button type="button" class="field-trail" id="passToggle" aria-label="Показать пароль">
+          <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-eye"></use></svg>
+          <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-eye-off"></use></svg>
+        </button>
+      </div>
+
+      <div id="authErr" class="auth-error" role="alert"></div>
+
+      <div class="auth-divider"></div>
+
+      <div class="auth-actions" id="authActions">
+        <button type="button" class="auth-action-btn active" data-mode="login" data-i18n="login">Вход</button>
+        <button type="button" class="auth-action-btn" data-mode="register" data-i18n="register">Регистрация</button>
+      </div>
+
+      <button type="submit" class="auth-btn hidden" id="authSubmit">Войти</button>
+
+      <div class="auth-hint hidden" id="authHint">
+        <span id="authHintText">Если у вас нет аккаунта то —</span>
+        <button type="button" class="auth-link" id="authHintLink">Зарегистрируйтесь</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== ОСНОВНОЕ ПРИЛОЖЕНИЕ ===== -->
+<div id="bp-app" class="hidden">
+
+  <!-- Бургер меню (только на ПК) -->
+  <button class="bp-burger" id="bpBurger" type="button" aria-label="Открыть меню" aria-expanded="false">
+    <span class="bp-burger-line"></span>
+  </button>
+
+  <!-- Надстройка (overlay) -->
+  <div class="bp-overlay" id="bpOverlay"></div>
+
+  <!-- Боковое меню (только на ПК) -->
+  <aside class="bp-sidebar" id="bpSidebar">
+    <div class="bp-sidebar-brand">
+      <img src="brainpay-mark.svg" alt="BrainPay">
+      <span>BrainPay</span>
+    </div>
+    <nav class="bp-sidebar-nav">
+      <button class="bp-sidebar-item active" data-page="home" type="button">
+        <svg class="ui-icon"><use href="#icon-home"></use></svg>
+        <span data-i18n="home">Главная</span>
+      </button>
+      <button class="bp-sidebar-item" data-page="tasks" type="button">
+        <svg class="ui-icon"><use href="#icon-tasks"></use></svg>
+        <span data-i18n="tasks">Задания</span>
+      </button>
+      <button class="bp-sidebar-item" data-page="olympiads" type="button">
+        <svg class="ui-icon"><use href="#icon-olympiads"></use></svg>
+        <span data-i18n="olympiads">МиниОлимпиады</span>
+      </button>
+      <button class="bp-sidebar-item" data-page="settings" type="button">
+        <svg class="ui-icon"><use href="#icon-settings"></use></svg>
+        <span data-i18n="settings">Настройки</span>
+      </button>
+    </nav>
+    <div class="bp-sidebar-footer">
+      <div class="bp-user">
+        <div class="bp-avatar" id="authAvatar">U</div>
+        <div class="bp-user-text">
+          <div class="bp-user-name" id="authUserName">Пользователь</div>
+          <div class="bp-user-email" id="authUserEmail">user@example.invalid</div>
+        </div>
+        <button class="bp-btn-ghost" id="authLogout" type="button" data-i18n="logout">Выйти</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Основной контент -->
+  <main class="bp-main" id="bpMain">
+    <section class="home-hero bp-fade-in" id="homeHero">
+      <h1 class="home-greeting" id="homeGreeting">Добро пожаловать, с чего начнем?</h1>
+    </section>
+
+    <section class="home-stats-panel" id="homeStatsPanel">
+      <div class="home-stats">
+        <div class="home-stat">
+          <span class="home-stat-label" data-i18n="statTotal">Выполнено всего</span>
+          <span class="home-stat-value stat-total" id="statTotal">0</span>
+        </div>
+        <div class="home-stat">
+          <span class="home-stat-label" data-i18n="statToday">Сколько за день</span>
+          <span class="home-stat-value stat-today" id="statToday">0</span>
+        </div>
+        <div class="home-stat">
+          <span class="home-stat-label" data-i18n="statAssigned">Сколько было задано</span>
+          <span class="home-stat-value stat-assigned" id="statAssigned">0</span>
+        </div>
+        <div class="home-stat">
+          <span class="home-stat-label" data-i18n="statBalance">Bobusi</span>
+          <span class="home-stat-value stat-balance" id="statBalance">0</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="tasks-page hidden" id="tasksPage">
+      <div class="tasks-hero bp-fade-in">
+        <h1 class="tasks-hero-title" data-i18n="tasks">Задания</h1>
+        <p class="tasks-hero-sub" data-i18n="tasksHeroSub">Задания, которые созданы для вас</p>
+      </div>
+
+      <div class="tasks-panel bp-fade-in">
+        <h2 class="tasks-panel-title" data-i18n="tasks">Задания</h2>
+        <div class="tasks-divider"></div>
+        <div class="tasks-list" id="tasksList"></div>
+        <div class="tasks-empty hidden" id="tasksEmpty" data-i18n="tasksEmpty">Пока заданий нет</div>
+      </div>
+    </section>
+
+    <section class="settings-page hidden" id="settingsPage">
+      <h1 class="settings-title" data-i18n="settings">Настройки</h1>
+
+      <article class="account-card" id="accountCard">
+        <div class="account-head">
+          <button class="account-avatar" id="accountAvatarBtn" type="button"
+                  aria-label="Сменить иконку аккаунта" data-i18n-aria="avatarChange">
+            <svg class="account-avatar-glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="#icon-account"></use>
+            </svg>
+          </button>
+          <input class="account-avatar-input" id="accountAvatarInput" type="file" accept="image/*" hidden>
+
+          <div class="account-meta">
+            <div class="account-name" id="accountName">Имя и фамилия</div>
+            <div class="account-login" id="accountLogin">login</div>
+          </div>
+
+          <button class="account-toggle" id="accountToggle" type="button"
+                  aria-expanded="false" aria-controls="accountBody"
+                  aria-label="Открыть настройки аккаунта" data-i18n-aria="accountOpen">
+            <img class="account-chevron-icon" src="icons/arrow-down-dark.svg" alt="" draggable="false">
+          </button>
+        </div>
+
+        <div class="account-body" id="accountBody">
+          <div class="account-body-clip">
+            <div class="account-fields">
+              <div class="account-field-row">
+                <input class="account-field" id="accountNameInput" type="text" readonly
+                       autocomplete="name" aria-label="Имя и фамилия" data-i18n-aria="nameLabel">
+                <button class="account-edit" id="accountNameEdit" type="button"
+                        aria-label="Изменить имя и фамилию" data-i18n-aria="editName">
+                  <img class="account-edit-icon" src="icons/edit-dark.svg" alt="" draggable="false">
+                </button>
+              </div>
+
+              <div class="account-field-row">
+                <input class="account-field" id="accountLoginInput" type="text" readonly
+                       autocomplete="username" aria-label="Логин" data-i18n-aria="loginShort">
+                <button class="account-edit" id="accountLoginEdit" type="button"
+                        aria-label="Изменить логин" data-i18n-aria="editLogin">
+                  <img class="account-edit-icon" src="icons/edit-dark.svg" alt="" draggable="false">
+                </button>
+              </div>
+
+              <div class="account-field-row">
+                <input class="account-field" id="accountPassInput" type="text" readonly value="••••••••"
+                       aria-label="Пароль" data-i18n-aria="passLabel">
+                <button class="account-edit" id="accountPassEdit" type="button"
+                        aria-label="Изменить пароль" data-i18n-aria="editPass">
+                  <img class="account-edit-icon" src="icons/edit-dark.svg" alt="" draggable="false">
+                </button>
+              </div>
+
+              <div class="account-pass-editor" id="accountPassEditor">
+                <div class="account-pass-clip">
+                  <div class="account-pass-fields">
+                    <input class="account-field" id="accountOldPass" type="password"
+                           placeholder="Старый пароль" autocomplete="current-password" data-i18n-ph="oldPass">
+                    <input class="account-field" id="accountNewPass" type="password"
+                           placeholder="Новый пароль" autocomplete="new-password" data-i18n-ph="newPass">
+                    <input class="account-field" id="accountRepeatPass" type="password"
+                           placeholder="Повторите новый пароль" autocomplete="new-password" data-i18n-ph="repeatPass">
+                    <div class="account-pass-actions">
+                      <button class="account-text-btn" id="accountPassCancel" type="button" data-i18n="cancel">Отмена</button>
+                      <button class="account-text-btn primary" id="accountPassSave" type="button" data-i18n="save">Сохранить</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="account-note" id="accountNote" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="bp-card bp-fade-in hidden" id="pageCard">
+      <h2 id="pageTitle">Главная</h2>
+      <p id="pageSubtitle">Добро пожаловать в BrainPay</p>
+    </section>
+  </main>
+
+  <!-- Кастомный ползунок прокрутки -->
+  <div class="bp-scrollbar" id="bpScrollbar" aria-hidden="true">
+    <div class="bp-scrollbar-thumb" id="bpScrollbarThumb"></div>
+  </div>
+
+  <!-- Окно задания -->
+  <div class="task-modal" id="taskModal" aria-hidden="true">
+    <div class="task-modal-scrim" id="taskModalScrim"></div>
+    <div class="task-modal-card" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+      <button class="task-modal-close" id="taskModalClose" type="button" aria-label="Закрыть">×</button>
+      <div class="task-modal-subject" id="taskModalSubject">Математика</div>
+      <h2 class="task-modal-title" id="taskModalTitle">Задание</h2>
+      <div class="task-modal-reward" id="taskModalReward">0 Bobusi</div>
+      <p class="task-modal-desc" data-i18n="taskModalDesc">После завершения задания награда будет начислена на ваш баланс.</p>
+      <div class="task-modal-error" id="taskModalError"></div>
+      <button class="task-modal-done" id="taskModalDone" type="button" data-i18n="taskFinish">Завершить задание</button>
+    </div>
+  </div>
+
+  <!-- Нижний док: жидкое стекло (порт лаборатории) -->
+  <nav class="bp-mobile-nav" id="bpMobileNav" aria-label="Навигация">
+    <i class="bp-dock-glass" aria-hidden="true"></i>
+    <i class="bp-dock-lens" id="bpMobileNavIndicator" aria-hidden="true"></i>
+    <button class="bp-mobile-nav-btn active" data-page="home" type="button" aria-label="Главная" data-i18n-aria="home">
+      <img class="bp-nav-icon" src="icons/home-dark.svg" alt="" draggable="false">
+    </button>
+    <button class="bp-mobile-nav-btn" data-page="tasks" type="button" aria-label="Задания" data-i18n-aria="tasks">
+      <img class="bp-nav-icon" src="icons/tasks-dark.svg" alt="" draggable="false">
+    </button>
+    <button class="bp-mobile-nav-btn" data-page="olympiads" type="button" aria-label="Олимпиады" data-i18n-aria="olympiadsDock">
+      <img class="bp-nav-icon" src="icons/olympiads-dark.svg" alt="" draggable="false">
+    </button>
+    <button class="bp-mobile-nav-btn" data-page="settings" type="button" aria-label="Настройки" data-i18n-aria="settings">
+      <img class="bp-nav-icon" src="icons/settings-dark.svg" alt="" draggable="false">
+    </button>
+  </nav>
+
+</div>
+
+<!-- ===== SVG ФИЛЬТРЫ: жидкое стекло дока (преломление) ===== -->
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true" focusable="false">
+  <defs id="bpGlassDefs"></defs>
+</svg>
+
+<!-- ===== SVG СПРАЙТ ===== -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="icon-home" viewBox="0 0 24 24"><path fill="currentColor" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+  <symbol id="icon-tasks" viewBox="0 0 24 24"><path fill="currentColor" d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></symbol>
+  <symbol id="icon-olympiads" viewBox="0 0 24 24"><path fill="currentColor" d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></symbol>
+  <symbol id="icon-settings" viewBox="0 0 24 24"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+  <symbol id="icon-account" viewBox="0 0 24 24"><path fill="currentColor" d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-5.05 0-9 2.46-9 5.5V22h18v-2.5c0-3.04-3.95-5.5-9-5.5Z"/></symbol>
+  <symbol id="icon-sun" viewBox="0 0 24 24"><path fill="currentColor" d="M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm0-13a1 1 0 0 1 1 1v1a1 1 0 1 1-2 0V5a1 1 0 0 1 1-1Zm0 14a1 1 0 0 1 1 1v1a1 1 0 1 1-2 0v-1a1 1 0 0 1 1-1ZM4 12a1 1 0 0 1 1-1h1a1 1 0 1 1 0 2H5a1 1 0 0 1-1-1Zm14 0a1 1 0 0 1 1-1h1a1 1 0 1 1 0 2h-1a1 1 0 0 1-1-1ZM6.34 6.34a1 1 0 0 1 1.42 0l.7.7a1 1 0 1 1-1.41 1.42l-.71-.71a1 1 0 0 1 0-1.41Zm9.9 9.9a1 1 0 0 1 1.42 0l.7.7a1 1 0 1 1-1.41 1.42l-.71-.71a1 1 0 0 1 0-1.41Zm1.42-9.9a1 1 0 0 1 0 1.41l-.7.7a1 1 0 1 1-1.42-1.41l.71-.71a1 1 0 0 1 1.41 0Zm-9.9 9.9a1 1 0 0 1 0 1.42l-.7.7a1 1 0 1 1-1.42-1.41l.71-.71a1 1 0 0 1 1.41 0Z"/></symbol>
+  <symbol id="icon-moon" viewBox="0 0 24 24"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></symbol>
+<symbol id="icon-eye" viewBox="0 0 24 24"><path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></symbol>
+  <symbol id="icon-eye-off" viewBox="0 0 24 24"><path fill="currentColor" d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></symbol>
+</svg>
+
+<script src="config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
