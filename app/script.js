@@ -20,9 +20,6 @@
   const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
   const THEME_KEY = 'bp_theme';
   const LANG_KEY = 'bp_lang';
-  const COLOR_KEY = 'bp_color';
-  const DYNAMIC_KEY = 'bp_dynamic';
-  const DYNAMIC_COLOR_KEY = 'bp_dynamic_color';
 
   // ---------- Состояние ----------
   let currentPage = 'home';
@@ -40,9 +37,6 @@
   let pendingMustChange = false;
   let forcePassChange = false;
   let justAuthed = false;
-  let colorName = 'basic';
-  let dynamicOn = false;
-  let dynamicColor = 'blue';
   let openPanelName = '';
 
   // ---------- Элементы ----------
@@ -334,6 +328,13 @@
       runNext: 'Далее',
       runFinish: 'Завершить',
       runPoints: 'баллов',
+      runResult: 'Правильных ответов: {correct} из {total}',
+      runDone: 'Готово',
+      checking: 'Проверяю ответы...',
+      pointsEarned: 'Баллы: {earned} из {max}',
+      answerNum: 'Ответ {n}',
+      checkFailed: 'Проверка недоступна: {message}',
+      noReference: 'Эталонные ответы не сохранены',
       errTask: 'Не удалось выполнить задание',
       greetWelcome: 'Добро пожаловать, с чего начнем?',
       greetMorning: 'Доброе утро, {name}.',
@@ -467,6 +468,13 @@
       runNext: 'Next',
       runFinish: 'Finish',
       runPoints: 'points',
+      runResult: 'Correct answers: {correct} of {total}',
+      runDone: 'Done',
+      checking: 'Checking answers...',
+      pointsEarned: 'Score: {earned} of {max}',
+      answerNum: 'Answer {n}',
+      checkFailed: 'Check unavailable: {message}',
+      noReference: 'Reference answers not saved',
       errTask: 'Could not complete the task',
       greetWelcome: 'Welcome, where shall we start?',
       greetMorning: 'Good morning, {name}.',
@@ -600,6 +608,13 @@
       runNext: 'Кейінгі',
       runFinish: 'Аяқтау',
       runPoints: 'балл',
+      runResult: 'Дұрыс жауаптар: {correct} / {total}',
+      runDone: 'Дайын',
+      checking: 'Жауаптар тексерілуде...',
+      pointsEarned: 'Ұпай: {earned} / {max}',
+      answerNum: 'Жауап {n}',
+      checkFailed: 'Тексеру қолжетімсіз: {message}',
+      noReference: 'Үлгі жауаптар сақталмаған',
       errTask: 'Тапсырманы орындау мүмкін болмады',
       greetWelcome: 'Қош келдіңіз, неден бастаймыз?',
       greetMorning: 'Қайырлы таң, {name}.',
@@ -715,6 +730,7 @@
     if (!next) { try { next = localStorage.getItem(THEME_KEY); } catch (e) {} }
     if (next !== 'light' && next !== 'dark') next = 'dark';
     document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.removeAttribute('data-color');
     try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
     syncIcons();
     syncAppearanceUI();
@@ -724,35 +740,7 @@
     applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   }
 
-  // ---------- Оформление: тема, цвет, динамические цвета ----------
-  const BASE_COLORS = ['basic', 'burgundy', 'emerald', 'violet', 'lavender', 'sage'];
-
-  function refreshAppliedColor() {
-    const active = dynamicOn && (dynamicColor === 'blue' || dynamicColor === 'gray')
-      ? 'dynamic-' + dynamicColor
-      : colorName;
-    document.documentElement.setAttribute('data-color', active);
-  }
-
-  function applyColorScheme(color) {
-    let next = color;
-    if (!next) { try { next = localStorage.getItem(COLOR_KEY); } catch (e) {} }
-    if (BASE_COLORS.indexOf(next) < 0) next = 'basic';
-    colorName = next;
-    try { localStorage.setItem(COLOR_KEY, next); } catch (e) {}
-    refreshAppliedColor();
-    syncAppearanceUI();
-  }
-
-  function initAppearance() {
-    try {
-      dynamicOn = localStorage.getItem(DYNAMIC_KEY) === '1';
-      const saved = localStorage.getItem(DYNAMIC_COLOR_KEY);
-      if (saved === 'blue' || saved === 'gray') dynamicColor = saved;
-    } catch (e) {}
-    applyColorScheme();
-  }
-
+  // ---------- Оформление: только тёмная/светлая тема ----------
   function syncAppearanceUI() {
     const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
     const current = $('themeCurrentText');
@@ -760,16 +748,6 @@
     const wantedMode = isDark ? 'dark' : 'light';
     $$('#modeGrid .bp-mode-btn').forEach((b) => {
       b.classList.toggle('selected', b.dataset.mode === wantedMode);
-    });
-    $$('#colorCard .bp-color-item').forEach((b) => {
-      b.classList.toggle('selected', !dynamicOn && b.dataset.color === colorName);
-    });
-    const sw = $('dynamicToggle');
-    if (sw) sw.setAttribute('aria-checked', dynamicOn ? 'true' : 'false');
-    const opts = $('dynamicOptions');
-    if (opts) opts.classList.toggle('hidden', !dynamicOn);
-    $$('#dynamicOptions .bp-color-item').forEach((b) => {
-      b.classList.toggle('selected', dynamicOn && b.dataset.dynamic === dynamicColor);
     });
   }
 
@@ -894,7 +872,6 @@
 
   applyTheme();
   applyLang();
-  initAppearance();
 
   $('langToggle').addEventListener('click', () => {
     const order = ['ru', 'en', 'kz'];
@@ -1284,29 +1261,53 @@
 
   let activeTaskSection = 0;
   let activeTaskAnswer = '';
+  let activeTaskAnswers = [];
+  let answerResultShown = false;
+  let aiChecking = false;
+  let aiResult = null;
+
+  function storedArray(value) {
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'string' && value) {
+      try { const v = JSON.parse(value); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+    }
+    return [];
+  }
 
   function taskSections(task) {
-    if (task && Array.isArray(task.sections) && task.sections.length) return task.sections;
+    if (!task) return [];
+    const stored = storedArray(task.sections);
+    if (stored.length) return stored.map((item) => {
+      const s = item && typeof item === 'object' ? item : {};
+      return { name: s.name || '', points: s.points, body: s.body || '', answer: s.answer || '', type: s.type || 'text', options: storedArray(s.options), photo: s.photo || '' };
+    });
     return [{
-      name: task && (task.title || '') || '',
-      points: task && task.reward != null ? task.reward : 0,
-      body: task && (task.description || task.body || task.text || '') || '',
-      type: task && task.answerType === 'choice' ? 'choice' : 'text',
-      options: Array.isArray(task && task.options) ? task.options : [],
+      name: task.title || '',
+      points: task.reward != null ? task.reward : 0,
+      body: task.description || task.body || task.text || '',
+      type: task.answerType === 'choice' ? 'choice' : 'text',
+      answer: task.answer || '',
+      options: storedArray(task.options),
+      photo: task.photo || '',
     }];
   }
 
   function renderTaskRunSection() {
     const task = activeTask;
     if (!task) return;
+    const resultBox = $('taskModalResult');
+    if (resultBox) { resultBox.textContent = ''; resultBox.classList.add('hidden'); }
+    answerResultShown = false;
+    aiResult = null;
     const sections = taskSections(task);
     const total = sections.length;
     activeTaskSection = Math.max(0, Math.min(activeTaskSection, total - 1));
+    activeTaskAnswer = activeTaskAnswers[activeTaskSection] || '';
     const s = sections[activeTaskSection] || {};
     const heading = $('taskModalHeading');
     if (heading) heading.textContent = (task._kind === 'olympiad') ? (t('runOlympiad') || 'Олимпиада') : (t('runTask') || 'Задание');
     const banner = $('taskModalBanner');
-    if (banner) banner.style.setProperty('--run-banner', task.bannerColor || task.color || '#7c3aed');
+    if (banner) banner.style.setProperty('--run-banner', '#1a73e8');
     const bTitle = $('taskModalBannerTitle');
     const bSub = $('taskModalBannerSub');
     if (bTitle) bTitle.value = task.bannerTitle || task.title || '';
@@ -1319,6 +1320,12 @@
     if (pointsLabel) pointsLabel.textContent = t('runPoints') || 'баллов';
     const desc = $('taskModalDesc');
     if (desc) desc.textContent = s.body || task.description || '';
+    const photo = $('taskModalPhoto');
+    const photoSrc = s.photo || task.photo || '';
+    if (photo) {
+      if (photoSrc) { photo.src = photoSrc; photo.classList.remove('hidden'); }
+      else { photo.removeAttribute('src'); photo.classList.add('hidden'); }
+    }
     const note = $('taskModalNote');
     if (note) note.textContent = total > 1 ? ((activeTaskSection + 1) + ' / ' + total) : '';
 
@@ -1349,6 +1356,8 @@
     }
     const err = $('taskModalError');
     if (err) { err.textContent = ''; err.classList.remove('show'); }
+    const result = $('taskModalResult');
+    if (result) { result.textContent = ''; result.classList.add('hidden'); }
   }
 
   function openTaskModal(task) {
@@ -1356,6 +1365,10 @@
     activeTask = task;
     activeTaskSection = 0;
     activeTaskAnswer = '';
+    activeTaskAnswers = [];
+    answerResultShown = false;
+    aiResult = null;
+    aiChecking = false;
     renderTaskRunSection();
     $('taskModal').classList.add('open');
     $('taskModal').setAttribute('aria-hidden', 'false');
@@ -1367,10 +1380,45 @@
     activeTask = null;
     activeTaskSection = 0;
     activeTaskAnswer = '';
+    activeTaskAnswers = [];
+    answerResultShown = false;
+    aiResult = null;
+    aiChecking = false;
+  }
+
+  function setResultText(text, isError) {
+    const box = $('taskModalResult');
+    if (!box) return;
+    box.textContent = text;
+    box.style.background = isError
+      ? 'color-mix(in srgb, var(--md-outline) 22%, var(--md-surface))'
+      : 'color-mix(in srgb, var(--md-primary) 12%, var(--md-surface))';
+    box.classList.remove('hidden');
+  }
+
+  function showAiResult(data) {
+    if (!data || !Array.isArray(data.results)) return;
+    const main = (t('runResult') || 'Правильных ответов: {correct} из {total}')
+      .replace('{correct}', String(data.correct != null ? data.correct : 0))
+      .replace('{total}', String(data.total != null ? data.total : data.results.length));
+    const points = (t('pointsEarned') || 'Баллы: {earned} из {max}')
+      .replace('{earned}', String(data.earned != null ? data.earned : 0))
+      .replace('{max}', String(data.max != null ? data.max : 0));
+    const details = data.results.map((r) => {
+      const mark = r.correct ? '✓' : '×';
+      const label = (t('answerNum') || 'Ответ {n}').replace('{n}', String(r.i + 1));
+      return mark + ' ' + label + (r.comment ? ': ' + r.comment : '');
+    }).join('\n');
+    setResultText(main + '\n' + points + (details ? '\n' + details : ''), false);
+  }
+
+  function showAiError(message) {
+    const fallback = message || t('noReference') || 'Эталонные ответы не сохранены';
+    setResultText((t('checkFailed') || 'Проверка недоступна: {message}').replace('{message}', fallback), true);
   }
 
   async function finishActiveTask() {
-    if (!activeTask || !currentUser) return;
+    if (!activeTask || !currentUser || aiChecking) return;
     const task = activeTask;
     const sections = taskSections(task);
     const isChoice = (sections[activeTaskSection] && sections[activeTaskSection].type === 'choice' && Array.isArray(sections[activeTaskSection].options) && sections[activeTaskSection].options.length);
@@ -1378,6 +1426,34 @@
       const inp = $('taskModalAnswer');
       if (inp) activeTaskAnswer = inp.value.trim();
     }
+    activeTaskAnswers[activeTaskSection] = activeTaskAnswer;
+
+    if (!answerResultShown) {
+      const finishBtn = $('taskModalDone');
+      aiChecking = true;
+      if (finishBtn) { finishBtn.disabled = true; finishBtn.textContent = t('checking') || 'Проверяю ответы...'; }
+      setResultText(t('checking') || 'Проверяю ответы...', false);
+      const isDraft = task._kind === 'olympiad';
+      const res = await api({
+        action: 'checkAnswers',
+        id: task.id || '',
+        mode: isDraft ? 'draft' : 'server',
+        reference: isDraft ? sections : undefined,
+        answers: activeTaskAnswers,
+      });
+      aiChecking = false;
+      if (finishBtn) { finishBtn.disabled = false; finishBtn.textContent = t('runDone') || 'Готово'; }
+      if (res && res.status === 'ok') {
+        aiResult = res;
+        showAiResult(res);
+      } else {
+        aiResult = null;
+        showAiError(res && res.message);
+      }
+      answerResultShown = true;
+      return;
+    }
+
     if (activeTaskSection < sections.length - 1) {
       activeTaskSection += 1;
       activeTaskAnswer = '';
@@ -1948,30 +2024,6 @@
     $$('#modeGrid .bp-mode-btn').forEach((b) => {
       b.addEventListener('click', () => {
         applyTheme(b.dataset.mode);
-        syncAppearanceUI();
-      });
-    });
-
-    $$('#colorCard .bp-color-item').forEach((b) => {
-      b.addEventListener('click', () => applyColorScheme(b.dataset.color));
-    });
-
-    on('dynamicToggle', () => {
-      dynamicOn = !dynamicOn;
-      try { localStorage.setItem(DYNAMIC_KEY, dynamicOn ? '1' : '0'); } catch (e) {}
-      refreshAppliedColor();
-      syncAppearanceUI();
-    });
-
-    $$('#dynamicOptions .bp-color-item').forEach((b) => {
-      b.addEventListener('click', () => {
-        dynamicColor = b.dataset.dynamic === 'gray' ? 'gray' : 'blue';
-        dynamicOn = true;
-        try {
-          localStorage.setItem(DYNAMIC_COLOR_KEY, dynamicColor);
-          localStorage.setItem(DYNAMIC_KEY, '1');
-        } catch (e) {}
-        refreshAppliedColor();
         syncAppearanceUI();
       });
     });

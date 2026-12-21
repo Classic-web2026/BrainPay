@@ -38,7 +38,7 @@ var EMAIL_DOMAIN = '@brain.pay';
 var SHEET_NAME = 'users';
 var COLS = ['email', 'pass', 'name', 'role', 'created', 'pass_hash', 'salt', 'iter', 'must_change'];
 var TASKS_SHEET = 'tasks';
-var TASK_COLS = ['id', 'email', 'title', 'status', 'assigned', 'completed', 'created', 'subject', 'reward', 'starts'];
+var TASK_COLS = ['id', 'email', 'title', 'status', 'assigned', 'completed', 'created', 'subject', 'reward', 'starts', 'description', 'answer', 'answerType', 'options', 'sections', 'bannerTitle', 'bannerSub', 'bannerColor'];
 var COMPLETIONS_SHEET = 'completions';
 var COMPLETION_COLS = ['email', 'taskId', 'reward', 'completed'];
 var SUBJECTS = ['Естествознание', 'Математика', 'Русский язык'];
@@ -848,6 +848,14 @@ function actionAdminCreateTask(p) {
     subject: subject,
     reward: reward,
     starts: starts,
+    description: String(p.description || '').trim(),
+    answer: String(p.answer || '').trim(),
+    answerType: String(p.answerType || 'text').trim(),
+    options: JSON.stringify(p.options || []),
+    sections: JSON.stringify(p.sections || []),
+    bannerTitle: String(p.bannerTitle || title).trim(),
+    bannerSub: String(p.bannerSub || '').trim(),
+    bannerColor: '#1a73e8',
   });
   return { status: 'ok', id: id, forAll: !targetEmail };
 }

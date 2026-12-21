@@ -358,28 +358,6 @@
         </div>
       </section>
 
-      <section class="bp-panel-section">
-        <h3 class="bp-panel-label" data-i18n="color">Цвет</h3>
-        <div class="bp-color-card" id="colorCard">
-          <button class="bp-color-item" type="button" data-color="basic" data-i18n-aria="colorBasic" aria-label="Основной"><span class="bp-color-dot" style="--dot:#1a73e8"></span></button>
-          <button class="bp-color-item" type="button" data-color="burgundy" data-i18n-aria="colorBurgundy" aria-label="Бургунди"><span class="bp-color-dot" style="--dot:#8e8e93"></span></button>
-          <button class="bp-color-item" type="button" data-color="emerald" data-i18n-aria="colorEmerald" aria-label="Изумрудный"><span class="bp-color-dot" style="--dot:#a1a1a6"></span></button>
-          <button class="bp-color-item" type="button" data-color="violet" data-i18n-aria="colorViolet" aria-label="Фиолетовый"><span class="bp-color-dot" style="--dot:#6e6e73"></span></button>
-          <button class="bp-color-item" type="button" data-color="lavender" data-i18n-aria="colorLavender" aria-label="Лавандовый"><span class="bp-color-dot" style="--dot:#d2d2d7"></span></button>
-          <button class="bp-color-item" type="button" data-color="sage" data-i18n-aria="colorSage" aria-label="Шалфейный"><span class="bp-color-dot" style="--dot:#3a3a3c"></span></button>
-        </div>
-
-        <div class="bp-color-card bp-dynamic-card">
-          <div class="bp-dynamic-head">
-            <span data-i18n="dynamicColors">Динамичные цвета</span>
-            <button class="bp-switch" id="dynamicToggle" type="button" role="switch" aria-checked="false" data-i18n-aria="dynamicColors"><span></span></button>
-          </div>
-          <div class="bp-dynamic-options hidden" id="dynamicOptions">
-            <button class="bp-color-item" type="button" data-dynamic="blue" data-i18n-aria="dynamicBlue" aria-label="Голубой"><span class="bp-color-dot" style="--dot:#1a73e8"></span></button>
-            <button class="bp-color-item" type="button" data-dynamic="gray" data-i18n-aria="dynamicGray" aria-label="Серый"><span class="bp-color-dot" style="--dot:#8e8e93"></span></button>
-          </div>
-        </div>
-      </section>
     </div>
     </div>
   </div>
@@ -477,6 +455,7 @@
           <div class="run-points"><span id="taskModalReward">0</span> <span id="taskModalPointsLabel">баллов</span></div>
         </div>
         <div class="run-task-body" id="taskModalDesc"></div>
+        <img class="run-photo hidden" id="taskModalPhoto" alt="">
         <label class="run-answer-label" id="taskModalAnswerLabel">Введите ответ</label>
         <input class="run-answer" id="taskModalAnswer" placeholder="Введите ответ">
         <div class="run-options hidden" id="taskModalOptions"></div>
@@ -486,6 +465,7 @@
         <div class="run-note" id="taskModalNote"></div>
         <button class="run-finish" id="taskModalDone" type="button" data-i18n="taskFinish">Завершить</button>
       </div>
+      <div class="task-modal-result hidden" id="taskModalResult"></div>
       <div class="task-modal-error" id="taskModalError"></div>
     </div>
   </div>

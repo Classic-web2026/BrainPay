@@ -24,6 +24,8 @@ const ADMIN_SESSION_SECONDS = 12 * 60 * 60;
 const USER_COOKIE = 'bp_session';
 const ADMIN_COOKIE = 'bp_admin_session';
 const RATE_TTL = 15 * 60;
+const AI_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+const AI_MAX_ITEMS = 12;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -308,6 +310,252 @@ async function gas(env, payload) {
     return JSON.parse(text);
   } catch (e) {
     throw new Error('Некорректный ответ Google Apps Script');
+  }
+}
+
+/* ---------------- AI-проверка ответов ---------------- */
+
+function answerKey(id) {
+  return 'answer:' + String(id || '').trim();
+}
+
+function cleanReference(sections) {
+  if (!Array.isArray(sections)) return [];
+  return sections.slice(0, AI_MAX_ITEMS).map((s) => {
+    const item = s && typeof s === 'object' ? s : {};
+    const options = Array.isArray(item.options) ? item.options.slice(0, 8).map((o) => {
+      if (o && typeof o === 'object') return { text: String(o.text || o.label || o.value || '').slice(0, 300), correct: !!o.correct };
+      return { text: String(o || '').slice(0, 300), correct: false };
+    }) : [];
+    let correctOption = -1;
+    options.forEach((o, i) => { if (o.correct && correctOption < 0) correctOption = i; });
+    return {
+      name: String(item.name || '').slice(0, 200),
+      body: String(item.body || '').slice(0, 1500),
+      answer: String(item.answer || '').slice(0, 1500),
+      type: item.type === 'choice' ? 'choice' : 'text',
+      options: options,
+      correctOption: correctOption,
+      points: Number(item.points) || 0,
+    };
+  });
+}
+
+async function saveReferenceAnswers(env, id, sections) {
+  if (!id || !env.TASK_ANSWERS) return;
+  const clean = cleanReference(sections);
+  if (!clean.length) return;
+  await env.TASK_ANSWERS.put(
+    answerKey(id),
+    JSON.stringify({ sections: clean, updated: Date.now() }),
+    { expirationTtl: 60 * 60 * 24 * 365 }
+  );
+}
+
+function taskKey(id) {
+  return 'task:' + String(id || '').trim();
+}
+
+function safePhoto(value) {
+  const v = String(value || '');
+  if (v.length > 2100000) return '';
+  if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(v)) return '';
+  return v;
+}
+
+async function saveTaskContent(env, id, payload) {
+  if (!id || !env.TASK_ANSWERS) return;
+  const sections = Array.isArray(payload.sections) ? payload.sections.slice(0, AI_MAX_ITEMS).map((s) => {
+    const item = s && typeof s === 'object' ? s : {};
+    return {
+      name: String(item.name || '').slice(0, 200),
+      points: item.points,
+      body: String(item.body || '').slice(0, 4000),
+      type: item.type === 'choice' ? 'choice' : 'text',
+      options: Array.isArray(item.options) ? item.options.slice(0, 8).map((o) => {
+        if (o && typeof o === 'object') return { text: String(o.text || '').slice(0, 300), correct: !!o.correct };
+        return { text: String(o || '').slice(0, 300), correct: false };
+      }) : [],
+      photo: safePhoto(item.photo),
+    };
+  }) : [];
+  await env.TASK_ANSWERS.put(
+    taskKey(id),
+    JSON.stringify({
+      title: String(payload.title || '').slice(0, 200),
+      description: String(payload.description || '').slice(0, 4000),
+      bannerTitle: String(payload.bannerTitle || '').slice(0, 200),
+      bannerSub: String(payload.bannerSub || '').slice(0, 200),
+      photo: safePhoto(payload.photo),
+      sections: sections,
+      updated: Date.now(),
+    }),
+    { expirationTtl: 60 * 60 * 24 * 365 }
+  );
+}
+
+async function loadTaskContent(env, id) {
+  if (!id || !env.TASK_ANSWERS || typeof env.TASK_ANSWERS.get !== 'function') return null;
+  const raw = await env.TASK_ANSWERS.get(taskKey(id), 'text');
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+
+// Ученику отдаём только текст/картинку — без эталонных ответов и флагов «правильно».
+function publicTaskContent(content) {
+  if (!content) return null;
+  const sections = Array.isArray(content.sections) ? content.sections.map((s) => {
+    const item = s && typeof s === 'object' ? s : {};
+    return {
+      name: String(item.name || ''),
+      points: item.points,
+      body: String(item.body || ''),
+      type: item.type === 'choice' ? 'choice' : 'text',
+      options: Array.isArray(item.options)
+        ? item.options.map((o) => (o && typeof o === 'object' ? String(o.text || '') : String(o || '')))
+        : [],
+      photo: safePhoto(item.photo),
+    };
+  }) : [];
+  return {
+    description: String(content.description || ''),
+    bannerTitle: String(content.bannerTitle || ''),
+    bannerSub: String(content.bannerSub || ''),
+    photo: safePhoto(content.photo),
+    sections: sections,
+  };
+}
+
+async function loadReferenceAnswers(env, id) {
+  if (!id || !env.TASK_ANSWERS || typeof env.TASK_ANSWERS.get !== 'function') return [];
+  const raw = await env.TASK_ANSWERS.get(answerKey(id), 'text');
+  if (!raw) return [];
+  try {
+    const data = JSON.parse(raw);
+    return cleanReference(data && data.sections);
+  } catch (e) {
+    return [];
+  }
+}
+
+function extractAiText(out, depth) {
+  if (typeof out === 'string') return out;
+  if (!out || depth > 4) return '';
+  if (typeof out.response === 'string') return out.response;
+  if (typeof out.content === 'string') return out.content;
+  if (out.output && typeof out.output.text === 'string') return out.output.text;
+  if (Array.isArray(out.choices) && out.choices.length) {
+    const c = out.choices[0];
+    if (c && c.message && typeof c.message.content === 'string') return c.message.content;
+    if (c && typeof c.text === 'string') return c.text;
+  }
+  if (out.result) return extractAiText(out.result, depth + 1);
+  if (Array.isArray(out)) return extractAiText(out[0], depth + 1);
+  return '';
+}
+
+function aiResultFrom(text, items) {
+  const raw = extractAiText(text, 0);
+  const match = String(raw).match(/\{[\s\S]*\}/);
+  let parsed = {};
+  if (match) { try { parsed = JSON.parse(match[0]); } catch (e) { parsed = {}; } }
+  const list = Array.isArray(parsed.results) ? parsed.results : [];
+  return items.map((item, i) => {
+    const found = list.find((r) => r && Number(r.i) === i) || list[i] || {};
+    const fallback = found.correct === true ? 1 : 0;
+    const score = Math.max(0, Math.min(1, Number(found.score != null ? found.score : fallback) || 0));
+    return {
+      i: i,
+      correct: found.correct == null ? score >= 0.5 : !!found.correct,
+      score: score,
+      comment: String(found.comment || '').slice(0, 300),
+      points: item.points,
+    };
+  });
+}
+
+async function aiCheckAnswers(env, reference, answers) {
+  if (!env.AI || typeof env.AI.run !== 'function') throw new Error('AI недоступен');
+  const items = reference.map((s, i) => ({
+    i: i,
+    type: s.type,
+    question: s.body || s.name || '',
+    referenceAnswer: s.answer || '',
+    correctOption: s.correctOption,
+    options: s.options || [],
+    studentAnswer: String(answers[i] == null ? '' : answers[i]),
+    points: s.points,
+  }));
+
+  const system = [
+    'Ты беспристрастный учитель. Проверь каждый ответ ученика по эталонному ответу создателя задания.',
+    'Понимай смысл, а не только совпадение слов: допустимы синонимы, другая формулировка, разные единицы и порядок слов.',
+    'Для типа choice ответ ученика — это номер выбранного варианта (индекс с 0). Сверь его с correctOption.',
+    'score: 1 — полностью верно, 0.5 — частично верно, 0 — неверно. correct: true только если score >= 0.5.',
+    'Верни ТОЛЬКО валидный JSON WITHOUT markdown: {"results":[{"i":0,"correct":true,"score":1,"comment":"кратко по-русски"}]}.',
+    'В results должны быть все индексы i от 0 до N-1. Без текста вне JSON.',
+  ].join(' ');
+
+  const payload = {
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: JSON.stringify({ items: items }) },
+    ],
+    max_tokens: 1200,
+    temperature: 0.1,
+    response_format: { type: 'json_object' },
+  };
+
+  let out;
+  try {
+    out = await env.AI.run(AI_MODEL, payload);
+  } catch (e) {
+    delete payload.response_format;
+    out = await env.AI.run(AI_MODEL, payload);
+  }
+  return aiResultFrom(out, items);
+}
+
+async function handleCheckAnswers(request, env, payload) {
+  const origin = resolveOrigin(request, env);
+  const session = await readSession(request, env, 'user');
+  if (!session) return json({ status: 'error', message: 'Сессия истекла' }, 401, corsHeaders(origin));
+  const blocked = mustChangeBlocked(request, env, session, origin);
+  if (blocked) return blocked;
+
+  const answers = Array.isArray(payload.answers) ? payload.answers.slice(0, AI_MAX_ITEMS).map((a) => String(a == null ? '' : a).slice(0, 2000)) : [];
+  if (!answers.length) return json({ status: 'error', message: 'Ответы не заполнены' }, 400, corsHeaders(origin));
+
+  const isDraft = payload.mode === 'draft';
+  const reference = isDraft
+    ? cleanReference(payload.reference)
+    : await loadReferenceAnswers(env, payload.id);
+  if (!reference.length) {
+    return json({ status: 'error', message: 'Эталонные ответы не сохранены. Попросите создателя заново опубликовать задание.' }, 404, corsHeaders(origin));
+  }
+
+  try {
+    const results = await aiCheckAnswers(env, reference, answers);
+    let correct = 0;
+    let earned = 0;
+    let max = 0;
+    results.forEach((r) => {
+      if (r.correct) correct += 1;
+      max += r.points;
+      earned += r.points * r.score;
+    });
+    earned = Math.round(earned * 10) / 10;
+    return json({
+      status: 'ok',
+      source: 'ai',
+      results: results,
+      correct: correct,
+      total: results.length,
+      earned: earned,
+      max: max,
+    }, 200, corsHeaders(origin));
+  } catch (e) {
+    return json({ status: 'error', message: 'Проверка временно недоступна' }, 503, corsHeaders(origin));
   }
 }
 
@@ -641,6 +889,13 @@ async function handleUserData(request, env, payload, action) {
   delete clean.adminPass;
 
   const res = await gas(env, clean);
+  if (action === 'myTasks' && res && Array.isArray(res.tasks)) {
+    res.tasks = await Promise.all(res.tasks.map(async (task) => {
+      const content = await loadTaskContent(env, task && task.id);
+      const publicPart = publicTaskContent(content);
+      return publicPart ? { ...task, ...publicPart } : task;
+    }));
+  }
   return json(res, 200, corsHeaders(origin));
 }
 
@@ -684,7 +939,7 @@ async function handleAdminSession(request, env) {
   return json({ status: 'ok', user: sessionUser(session) }, 200, corsHeaders(origin));
 }
 
-async function handleAdminData(request, env, payload, action) {
+async function handleAdminData(request, env, payload, action, onResult) {
   const origin = resolveOrigin(request, env);
   const session = await readSession(request, env, 'admin');
   if (!session || session.role !== 'Создатель') {
@@ -699,6 +954,9 @@ async function handleAdminData(request, env, payload, action) {
   delete clean.adminPass;
 
   const res = await gas(env, clean);
+  if (onResult) {
+    try { await onResult(res, clean); } catch (e) { /* проверка не должна ломать публикацию */ }
+  }
   return json(res, 200, corsHeaders(origin));
 }
 
@@ -802,6 +1060,16 @@ async function handle(request, env, payload) {
   if (action === 'adminResetPassword' || action === 'admin/resetPassword') {
     return handleAdminResetPassword(request, env, payload);
   }
+  if (action === 'checkAnswers') return handleCheckAnswers(request, env, payload);
+
+  if (action === 'adminCreateTask') {
+    return handleAdminData(request, env, payload, 'adminCreateTask', async (res) => {
+      if (res && res.status === 'ok' && res.id) {
+        await saveReferenceAnswers(env, res.id, payload.sections || []);
+        await saveTaskContent(env, res.id, payload);
+      }
+    });
+  }
   if (ADMIN_ACTIONS[action]) {
     return handleAdminData(request, env, payload, ADMIN_ACTIONS[action]);
   }
@@ -863,6 +1131,8 @@ export const _test = {
   signToken,
   verifyToken,
   safeEqual,
+  cleanReference,
+  aiResultFrom,
   bytesToB64,
   b64ToBytes,
 };

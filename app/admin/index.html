@@ -198,40 +198,33 @@
       <button type="button" class="editor-close" id="editorClose" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.29 19.71 2.88 18.29 9.17 12 2.88 5.71 4.29 4.29l6.3 6.3 6.29-6.3z"/></svg>
       </button>
-      <div class="editor-top-title" id="editorHeading">Создание задания</div>
+      <div class="editor-top-title" id="editorHeading" data-i18n="creating">Создание</div>
     </div>
 
     <div class="editor-layout">
       <div class="editor-main">
-        <!-- баннер -->
-        <div class="editor-banner" id="editorBanner" style="--banner:#7c3aed">
+        <!-- баннер: только синий #1a73e8, меняются заголовок и подзаголовок -->
+        <div class="editor-banner" id="editorBanner">
           <div class="editor-banner-text">
-            <input class="editor-banner-title" id="editorBannerTitle" value="Заголовок" placeholder="Заголовок">
-            <input class="editor-banner-sub" id="editorBannerSub" value="Подзаголовок" placeholder="Подзаголовок">
-          </div>
-          <button type="button" class="banner-color-btn" id="bannerColorBtn" aria-label="Цвет баннера" title="Цвет">
-            <span class="banner-color-dot" id="bannerColorDot"></span>
-          </button>
-          <div class="color-pop hidden" id="colorPop">
-            <button type="button" class="color-chip" data-color="#7c3aed" style="--c:#7c3aed"></button>
-            <button type="button" class="color-chip" data-color="#1a73e8" style="--c:#1a73e8"></button>
-            <button type="button" class="color-chip" data-color="#059669" style="--c:#059669"></button>
-            <button type="button" class="color-chip" data-color="#dc2626" style="--c:#dc2626"></button>
-            <button type="button" class="color-chip" data-color="#f59e0b" style="--c:#f59e0b"></button>
-            <button type="button" class="color-chip" data-color="#0f172a" style="--c:#0f172a"></button>
+            <input class="editor-banner-title" id="editorBannerTitle" placeholder="Заголовок">
+            <input class="editor-banner-sub" id="editorBannerSub" placeholder="Подзаголовок">
           </div>
         </div>
 
-        <!-- карточка задания -->
+        <!-- карточка текущего задания -->
         <div class="editor-card">
           <div class="editor-card-head">
             <input class="editor-task-name" id="editorTaskName" placeholder="Название задания">
             <div class="editor-reward-wrap">
-              <input class="editor-reward" id="editorReward" type="number" min="0" placeholder="0">
-              <span class="editor-reward-suffix">баллов</span>
+              <span class="editor-reward-label" data-i18n="totalPoints">Всего</span>
+              <input class="editor-reward" id="editorReward" type="number" min="0" inputmode="numeric" placeholder="0">
+              <span class="editor-reward-suffix" data-i18n="points">баллов</span>
             </div>
           </div>
-          <textarea class="editor-task-body" id="editorTaskBody" rows="4" placeholder="Что нужно сделать..."></textarea>
+
+          <div class="editor-rule" aria-hidden="true"></div>
+
+          <textarea class="editor-task-body" id="editorTaskBody" rows="4" placeholder="Задание..."></textarea>
 
           <div class="editor-photo-row">
             <label class="photo-add-btn" for="editorPhotoInput">
@@ -243,7 +236,19 @@
           </div>
 
           <div class="editor-answer-block" id="editorAnswerBlock">
-            <label class="editor-answer-label" data-i18n="answerLabel">Ответ</label>
+            <div class="editor-answer-head">
+              <label class="editor-answer-label" id="editorAnswerHeading" data-i18n="answerLabel">Ответ</label>
+              <div class="editor-type-switch" role="group" aria-label="Тип ответа">
+                <label class="type-pill">
+                  <input type="radio" name="taskType" value="text" id="typeText" checked>
+                  <span data-i18n="typeText">Свой ответ</span>
+                </label>
+                <label class="type-pill">
+                  <input type="radio" name="taskType" value="choice" id="typeChoice">
+                  <span data-i18n="typeChoice">Выборочный</span>
+                </label>
+              </div>
+            </div>
             <input class="editor-answer-input" id="editorAnswerInput" placeholder="Введите ответ">
             <div class="editor-options hidden" id="editorOptions"></div>
             <button type="button" class="add-option-btn hidden" id="addOptionBtn" data-i18n="addOption">+ Вариант</button>
@@ -251,45 +256,14 @@
         </div>
 
         <div class="editor-footer">
-          <div class="editor-footer-left">
-            <button type="button" class="icon-btn editor-prev hidden" id="editorPrev" aria-label="Назад">‹</button>
-            <div class="editor-sections-note" id="editorSectionsNote"></div>
-            <button type="button" class="secondary-btn editor-add-section" id="editorAddSectionFooter" data-i18n="addSection">+ Раздел</button>
-          </div>
+          <button type="button" class="editor-prev" id="editorPrev" data-i18n="prev">Назад</button>
           <button type="button" class="primary-btn editor-publish" id="editorPublish" data-i18n="finish">Завершить</button>
         </div>
       </div>
-
-      <!-- правая вертикальная панель -->
-      <aside class="editor-side">
-        <button type="button" class="side-btn side-btn-danger" id="editorDelete" title="Удалить">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12ZM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4Z"/></svg>
-        </button>
-        <button type="button" class="side-add" id="editorAddSection" data-i18n="addSection">+ Раздел</button>
-        <div class="side-title" data-i18n="taskType">Тип задания</div>
-        <label class="type-opt">
-          <input type="radio" name="taskType" value="choice" id="typeChoice">
-          <span class="type-radio"></span>
-          <span class="type-text" data-i18n="typeChoice">Выборочное</span>
-        </label>
-        <label class="type-opt">
-          <input type="radio" name="taskType" value="text" id="typeText" checked>
-          <span class="type-radio"></span>
-          <span class="type-text" data-i18n="typeText">Свой ответ</span>
-        </label>
-        <div class="side-title" data-i18n="rewardMode">Награда</div>
-        <label class="type-opt">
-          <input type="radio" name="rewardMode" value="auto" id="rewardAuto" checked>
-          <span class="type-radio"></span>
-          <span class="type-text" data-i18n="rewardAuto">По баллам (100 = 100 бобусов)</span>
-        </label>
-        <label class="type-opt">
-          <input type="radio" name="rewardMode" value="manual" id="rewardManual">
-          <span class="type-radio"></span>
-          <span class="type-text" data-i18n="rewardManual">Сумму выберу сам</span>
-        </label>
-      </aside>
     </div>
+
+    <input type="radio" name="rewardMode" value="auto" id="rewardAuto" checked hidden>
+    <input type="radio" name="rewardMode" value="manual" id="rewardManual" hidden>
   </div>
 
   <div class="toast hidden" id="toast"></div>

@@ -21,9 +21,10 @@
   let tasks = [];
   let editorKind = 'task'; // task | olympiad
   let editorOptions = [{ text: '', correct: true }, { text: '', correct: false }];
+  let editorPhoto = '';
   let editorSections = [];
   let editorSectionIndex = 0;
-  let editorBannerColor = '#7c3aed';
+  let editorBannerColor = '#1a73e8';
 
   const I18N = {
     ru: {
@@ -63,6 +64,9 @@
       tasksTitle: 'Все задания',
       createTask: 'Создание задания',
       createOlympiad: 'Создание олимпиады',
+      creating: 'Создание',
+      totalPoints: 'Всего',
+      addSectionTitle: 'Добавить раздел / задание',
       loading: 'Загрузка…',
       roleStudent: 'Ученик',
       roleTeacher: 'Учитель',
@@ -94,6 +98,7 @@
       deletedTask: 'Задание удалено',
       statusChanged: 'Статус обновлён',
       addPhoto: 'Добавить фото',
+      photoTooLarge: 'Фото слишком большое (максимум 1,5 МБ)',
       answerLabel: 'Ответ',
       answerPlaceholder: 'Введите ответ',
       addOption: '+ Вариант',
@@ -106,14 +111,14 @@
       rewardManual: 'Сумму выберу сам',
       publish: 'Создать',
       taskNamePh: 'Название задания',
-      taskBodyPh: 'Что нужно сделать...',
+      taskBodyPh: 'Задание...',
       bannerTitlePh: 'Заголовок',
       bannerSubPh: 'Подзаголовок',
       points: 'баллов',
       olympiadSoon: 'Олимпиады скоро можно будет создавать здесь',
       savedOlympiad: 'Олимпиада сохранена (черновик)',
       sectionNote: '1 раздел',
-      addSection: '+ Раздел',
+      addSection: 'Добавить задание',
       prev: 'Назад',
       next: 'Далее',
       finish: 'Завершить',
@@ -187,6 +192,7 @@
       deletedTask: 'Тапсырма жойылды',
       statusChanged: 'Мәртебе жаңартылды',
       addPhoto: 'Фото қосу',
+      photoTooLarge: 'Фото тым үлкен (ең көбі 1,5 МБ)',
       answerLabel: 'Жауап',
       answerPlaceholder: 'Жауапты енгізіңіз',
       addOption: '+ Нұсқа',
@@ -199,17 +205,20 @@
       rewardManual: 'Соманы өзім таңдаймын',
       publish: 'Жасау',
       taskNamePh: 'Тапсырма атауы',
-      taskBodyPh: 'Не істеу керек...',
+      taskBodyPh: 'Тапсырма...',
       bannerTitlePh: 'Тақырып',
       bannerSubPh: 'Қосымша тақырып',
       points: 'балл',
       olympiadSoon: 'Олимпиадаларды мұнда жақында жасауға болады',
       savedOlympiad: 'Олимпиада сақталды (жоба)',
       sectionNote: '1 бөлім',
-      addSection: '+ Бөлім',
+      addSection: 'Тапсырма қосу',
       prev: 'Артқа',
       next: 'Кейінгі',
       finish: 'Аяқтау',
+      creating: 'Жасау',
+      totalPoints: 'Барлығы',
+      addSectionTitle: 'Бөлім / тапсырма қосу',
       deleteSection: 'Ағымдағы бөлімді жою керек пе?',
     },
   };
@@ -416,7 +425,7 @@
   }
 
   function blankSection() {
-    return { name: '', points: '', body: '', answer: '', type: 'text', options: defaultOptions(), rewardMode: 'auto', photoName: '' };
+    return { name: '', points: '', body: '', answer: '', type: 'text', options: defaultOptions(), rewardMode: 'auto', photoName: '', photo: '' };
   }
 
   function cloneOptions(options) {
@@ -433,6 +442,7 @@
     s.body = ($('editorTaskBody') && $('editorTaskBody').value || '').trim();
     s.answer = ($('editorAnswerInput') && $('editorAnswerInput').value || '').trim();
     s.photoName = ($('editorPhotoName') && $('editorPhotoName').textContent || '').trim();
+    s.photo = editorPhoto || '';
     const type = document.querySelector('input[name="taskType"]:checked');
     s.type = type ? type.value : 'text';
     const reward = document.querySelector('input[name="rewardMode"]:checked');
@@ -448,6 +458,7 @@
     $('editorReward').value = s.points || '';
     $('editorTaskBody').value = s.body || '';
     $('editorAnswerInput').value = s.answer || '';
+    editorPhoto = s.photo || '';
     $('editorPhotoName').textContent = s.photoName || '';
     editorOptions = cloneOptions(s.options);
     const typeInput = document.querySelector('input[name="taskType"][value="' + (s.type || 'text') + '"]');
@@ -461,17 +472,9 @@
 
   function syncFooter() {
     const btn = $('editorPublish');
-    const note = $('editorSectionsNote');
     const prev = $('editorPrev');
-    const total = Math.max(1, editorSections.length);
-    const last = editorSectionIndex >= total - 1;
-    if (btn) btn.textContent = (total > 1 && !last) ? t('next') : t('finish');
-    if (note) {
-      note.textContent = total === 1
-        ? t('sectionNote')
-        : (editorSectionIndex + 1) + ' / ' + total + ' ' + (currentLang === 'kz' ? 'бөлім' : 'раздел');
-    }
-    if (prev) prev.classList.toggle('hidden', editorSectionIndex === 0);
+    if (btn) btn.textContent = t('finish');
+    if (prev) prev.classList.remove('hidden');
   }
 
   function syncEditorTexts() {
@@ -481,7 +484,6 @@
     const body = $('editorTaskBody'); if (body) body.placeholder = t('taskBodyPh');
     const suffix = document.querySelector('.editor-reward-suffix'); if (suffix) suffix.textContent = t('points');
     const add = $('addOptionBtn'); if (add) add.textContent = t('addOption');
-    const addSectionBtn = $('editorAddSection'); if (addSectionBtn) addSectionBtn.textContent = t('addSection');
     const prev = $('editorPrev'); if (prev) prev.setAttribute('aria-label', t('prev'));
     document.querySelectorAll('[data-i18n="addPhoto"]').forEach((el) => { el.textContent = t('addPhoto'); });
     document.querySelectorAll('[data-i18n="answerLabel"]').forEach((el) => { el.textContent = t('answerLabel'); });
@@ -493,7 +495,7 @@
     document.querySelectorAll('[data-i18n="rewardManual"]').forEach((el) => { el.textContent = t('rewardManual'); });
     const head = $('editorHeading');
     if (head && $('editor') && !$('editor').classList.contains('hidden')) {
-      head.textContent = editorKind === 'olympiad' ? t('createOlympiad') : t('createTask');
+      head.textContent = t('creating');
     }
     if (editorOptions.length) renderOptions();
     syncFooter();
@@ -525,19 +527,20 @@
     editorKind = kind;
     editorSections = [blankSection()];
     editorSectionIndex = 0;
-    editorBannerColor = '#7c3aed';
+    editorBannerColor = '#1a73e8';
     const banner = $('editorBanner');
     if (banner) banner.style.setProperty('--banner', editorBannerColor);
-    const dot = $('bannerColorDot');
-    if (dot) dot.style.background = editorBannerColor;
     const bannerTitle = $('editorBannerTitle');
     const bannerSub = $('editorBannerSub');
     if (bannerTitle) { bannerTitle.value = ''; bannerTitle.placeholder = t('bannerTitlePh'); }
     if (bannerSub) { bannerSub.value = ''; bannerSub.placeholder = t('bannerSubPh'); }
+    editorPhoto = '';
     const photoInput = $('editorPhotoInput');
     if (photoInput) photoInput.value = '';
+    const photoName = $('editorPhotoName');
+    if (photoName) photoName.textContent = '';
     const head = $('editorHeading');
-    if (head) head.textContent = kind === 'olympiad' ? t('createOlympiad') : t('createTask');
+    if (head) head.textContent = t('creating');
     $('editor').classList.remove('hidden');
     loadSection(0);
     requestAnimationFrame(() => { if (bannerTitle) bannerTitle.focus(); });
@@ -546,20 +549,6 @@
   function closeEditor() {
     writeCurrentSection();
     $('editor').classList.add('hidden');
-    $('colorPop').classList.add('hidden');
-  }
-
-  function addSection() {
-    writeCurrentSection();
-    editorSections.push(blankSection());
-    loadSection(editorSections.length - 1);
-  }
-
-  function deleteCurrentSection() {
-    if (editorSections.length <= 1) { closeEditor(); return; }
-    if (!confirm(t('deleteSection'))) return;
-    editorSections.splice(editorSectionIndex, 1);
-    loadSection(Math.min(editorSectionIndex, editorSections.length - 1));
   }
 
   function validateCurrentSection() {
@@ -593,6 +582,7 @@
         reward: reward,
         body: sections[0].body || '',
         color: editorBannerColor,
+        photo: sections[0].photo || '',
         sections: sections,
         created: new Date().toISOString(),
       });
@@ -614,6 +604,7 @@
       answer: sections[0].answer || '',
       answerType: sections[0].type || 'text',
       options: sections[0].options || [],
+      photo: sections[0].photo || '',
       sections: sections,
     };
     const btn = $('editorPublish');
@@ -627,16 +618,6 @@
       })
       .catch((err) => toast((err && err.message) || t('errNet'), true))
       .finally(() => { btn.disabled = false; syncFooter(); });
-  }
-
-  function advanceOrPublish() {
-    if (!validateCurrentSection()) return;
-    const total = editorSections.length;
-    if (total > 1 && editorSectionIndex < total - 1) {
-      loadSection(editorSectionIndex + 1);
-      return;
-    }
-    publishEditor();
   }
 
   /* ---------- Вход ---------- */
@@ -825,32 +806,10 @@
   $('openCreateTask').addEventListener('click', () => openEditor('task'));
   $('openCreateOlympiad').addEventListener('click', () => openEditor('olympiad'));
   $('editorClose').addEventListener('click', closeEditor);
-  $('editorPublish').addEventListener('click', advanceOrPublish);
-  $('editorDelete').addEventListener('click', deleteCurrentSection);
-  $('editorAddSection').addEventListener('click', addSection);
-  $('editorPrev').addEventListener('click', () => { writeCurrentSection(); loadSection(editorSectionIndex - 1); });
-  $('bannerColorBtn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    $('colorPop').classList.toggle('hidden');
-  });
-  $('colorPop').addEventListener('click', (e) => {
-    const chip = e.target.closest('.color-chip');
-    if (!chip) return;
-    editorBannerColor = chip.dataset.color || '#7c3aed';
-    $('editorBanner').style.setProperty('--banner', editorBannerColor);
-    $('bannerColorDot').style.background = editorBannerColor;
-    $('colorPop').classList.add('hidden');
-  });
-  document.addEventListener('click', (e) => {
-    const pop = $('colorPop');
-    if (!pop || pop.classList.contains('hidden')) return;
-    if (pop.contains(e.target) || e.target.closest('#bannerColorBtn')) return;
-    pop.classList.add('hidden');
-  });
+  $('editorPublish').addEventListener('click', publishEditor);
+  $('editorPrev').addEventListener('click', closeEditor);
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    $('colorPop').classList.add('hidden');
-    if (!$('editor').classList.contains('hidden')) closeEditor();
+    if (e.key === 'Escape' && !$('editor').classList.contains('hidden')) closeEditor();
   });
   document.querySelectorAll('input[name="taskType"]').forEach((el) => el.addEventListener('change', () => {
     writeCurrentSection();
@@ -876,8 +835,26 @@
   });
   $('editorPhotoInput').addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0];
-    $('editorPhotoName').textContent = f ? f.name : '';
-    writeCurrentSection();
+    const label = $('editorPhotoName');
+    if (!f) { editorPhoto = ''; if (label) label.textContent = ''; writeCurrentSection(); return; }
+    if (!/^image\//.test(f.type) || f.size > 1500000) {
+      if (label) label.textContent = t('photoTooLarge');
+      editorPhoto = '';
+      e.target.value = '';
+      writeCurrentSection();
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      editorPhoto = typeof reader.result === 'string' && reader.result.indexOf('data:image/') === 0 ? reader.result : '';
+      if (label) label.textContent = editorPhoto ? f.name : t('photoTooLarge');
+      writeCurrentSection();
+    };
+    reader.onerror = () => {
+      editorPhoto = '';
+      if (label) label.textContent = t('photoTooLarge');
+    };
+    reader.readAsDataURL(f);
   });
 
   /* ---------- Старт ---------- */
