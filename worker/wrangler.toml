@@ -30,7 +30,7 @@ id = "692d6c91935c4bfe8006360f81a883db"
 [vars]
 # Сайт и API живут на одном адресе. "null" нужен только для открытия
 # index.html напрямую с диска (file://) — для проверки.
-ALLOWED_ORIGINS = "https://brainpay-api.brainpay-api.workers.dev,null"
+ALLOWED_ORIGINS = "https://brainpay-api.brainpay-api.workers.dev,https://classic-web2026.github.io,null"
 PBKDF2_ITERATIONS = "100000"
 MAX_LOGIN_ATTEMPTS = "10"
 
