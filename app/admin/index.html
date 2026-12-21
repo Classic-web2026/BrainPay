@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BrainPay Admin — Бета — Вход</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="../brainpay-mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+<!-- ===== ВХОД ===== -->
+<div id="admin-auth" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="brand">
+        <img src="../brainpay-mark.svg" alt="" class="brand-mark">
+        <div>
+          <div class="brand-name-row"><div class="brand-name">BrainPay</div><span class="beta-badge">BETA</span></div>
+          <div class="brand-sub" data-i18n="adminPanel">Панель управления</div>
+        </div>
+      </div>
+      <div class="auth-controls">
+        <button type="button" class="icon-btn" id="authLang" title="RU / KZ"><span id="authLangLabel">RU</span></button>
+        <button type="button" class="icon-btn" id="authTheme" title="Тема">
+          <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm0-13a1 1 0 0 1 1 1v1a1 1 0 1 1-2 0V5a1 1 0 0 1 1-1Zm0 14a1 1 0 0 1 1 1v1a1 1 0 1 1-2 0v-1a1 1 0 0 1 1-1ZM4 12a1 1 0 0 1 1-1h1a1 1 0 1 1 0 2H5a1 1 0 0 1-1-1Zm14 0a1 1 0 0 1 1-1h1a1 1 0 1 1 0 2h-1a1 1 0 0 1-1-1ZM6.34 6.34a1 1 0 0 1 1.42 0l.7.7a1 1 0 1 1-1.41 1.42l-.71-.71a1 1 0 0 1 0-1.41Zm9.9 9.9a1 1 0 0 1 1.42 0l.7.7a1 1 0 1 1-1.41 1.42l-.71-.71a1 1 0 0 1 0-1.41Zm1.42-9.9a1 1 0 0 1 0 1.41l-.7.7a1 1 0 1 1-1.42-1.41l.71-.71a1 1 0 0 1 1.41 0Zm-9.9 9.9a1 1 0 0 1 0 1.42l-.7.7a1 1 0 1 1-1.42-1.41l.71-.71a1 1 0 0 1 1.41 0Z"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+        </button>
+      </div>
+    </div>
+    <h1 class="auth-title" data-i18n="login">Вход</h1>
+    <p class="auth-desc" data-i18n="loginDesc">Войдите аккаунтом BrainPay. Доступ только для создателей.</p>
+    <div class="auth-error" id="authError"></div>
+    <form id="authForm" novalidate>
+      <div class="field">
+        <input type="text" id="authLogin" placeholder=" " autocomplete="username" spellcheck="false">
+        <label for="authLogin" data-i18n="loginLabel">Логин / email</label>
+      </div>
+      <div class="field">
+        <input type="password" id="authPass" class="has-trail" placeholder=" " autocomplete="current-password">
+        <label for="authPass" data-i18n="passLabel">Пароль</label>
+        <button type="button" class="field-trail" id="passEye" aria-label="Показать пароль">
+          <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+          <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>
+        </button>
+      </div>
+      <button type="submit" class="primary-btn" id="authSubmit" data-i18n="loginBtn">Войти</button>
+    </form>
+    <a class="auth-back" href="../index.html" data-i18n="backToSite">Вернуться на сайт BrainPay</a>
+  </div>
+</div>
+
+<!-- ===== ПАНЕЛЬ ===== -->
+<div id="admin-app" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <img src="../brainpay-mark.svg" alt="" class="brand-mark">
+      <div>
+        <div class="brand-name-row"><div class="brand-name">BrainPay</div><span class="beta-badge">BETA</span></div>
+        <div class="brand-sub" data-i18n="adminPanel">Панель управления</div>
+      </div>
+    </div>
+
+    <!-- Док-переключатель (сверху на ПК, снизу на телефоне) -->
+    <nav class="admin-dock" id="adminDock" aria-label="Разделы">
+      <i class="dock-glass" aria-hidden="true"></i>
+      <i class="dock-lens" id="adminDockLens" aria-hidden="true"></i>
+      <button type="button" class="dock-btn active" data-tab="users">
+        <span class="dock-label" data-i18n="usersTab">Пользователи</span>
+      </button>
+      <button type="button" class="dock-btn" data-tab="tasks">
+        <span class="dock-label" data-i18n="tasksTab">Задания</span>
+      </button>
+      <button type="button" class="dock-btn" data-tab="olympiads">
+        <span class="dock-label" data-i18n="olympiadsTab">Олимпиады</span>
+      </button>
+    </nav>
+
+    <div class="topbar-controls">
+      <div class="who" id="whoami"></div>
+      <button type="button" class="icon-btn" id="langToggle" title="RU / KZ"><span id="langLabel">RU</span></button>
+      <button type="button" class="icon-btn" id="themeToggle" title="Тема">
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm0-13a1 1 0 0 1 1 1v1a1 1 0 1 1-2 0V5a1 1 0 0 1 1-1Zm0 14a1 1 0 0 1 1 1v1a1 1 0 1 1-2 0v-1a1 1 0 0 1 1-1ZM4 12a1 1 0 0 1 1-1h1a1 1 0 1 1 0 2H5a1 1 0 0 1-1-1Zm14 0a1 1 0 0 1 1-1h1a1 1 0 1 1 0 2h-1a1 1 0 0 1-1-1ZM6.34 6.34a1 1 0 0 1 1.42 0l.7.7a1 1 0 1 1-1.41 1.42l-.71-.71a1 1 0 0 1 0-1.41Zm9.9 9.9a1 1 0 0 1 1.42 0l.7.7a1 1 0 1 1-1.41 1.42l-.71-.71a1 1 0 0 1 0-1.41Zm1.42-9.9a1 1 0 0 1 0 1.41l-.7.7a1 1 0 1 1-1.42-1.41l.71-.71a1 1 0 0 1 1.41 0Zm-9.9 9.9a1 1 0 0 1 0 1.42l-.7.7a1 1 0 1 1-1.42-1.41l.71-.71a1 1 0 0 1 1.41 0Z"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+      </button>
+      <button type="button" class="secondary-btn" id="logoutBtn" data-i18n="logout">Выйти</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="summary">
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="statUsers">Пользователей</div>
+        <div class="stat-value" id="statUsers">0</div>
+      </div>
+      <div class="stat-card stat-blue">
+        <div class="stat-label" data-i18n="statTasks">Заданий всего</div>
+        <div class="stat-value" id="statTasks">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="statDone">Выполнено</div>
+        <div class="stat-value" id="statDone">0</div>
+      </div>
+    </section>
+
+    <section id="tab-users" class="tab-panel">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 data-i18n="usersTitle">Все пользователи</h2>
+          <div class="panel-tools">
+            <input type="search" class="search" id="userSearch" data-i18n-ph="searchUser" placeholder="Поиск по имени или логину">
+            <button type="button" class="secondary-btn" id="reloadUsers" data-i18n="refresh">Обновить</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="thName">Имя и фамилия</th>
+                <th data-i18n="thLogin">Логин</th>
+                <th data-i18n="thRole">Роль</th>
+                <th data-i18n="thCreated">Создан</th>
+                <th class="th-actions" data-i18n="thActions">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+          <div class="empty hidden" id="usersEmpty" data-i18n="usersEmpty">Пользователей пока нет</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-tasks" class="tab-panel hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 data-i18n="tasksTitle">Все задания</h2>
+          <div class="panel-tools">
+            <button type="button" class="primary-btn" id="openCreateTask" data-i18n="create">Создать</button>
+            <button type="button" class="secondary-btn" id="reloadTasks" data-i18n="refresh">Обновить</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="thTask">Задание</th>
+                <th data-i18n="thSubject">Предмет</th>
+                <th data-i18n="thReward">Награда</th>
+                <th data-i18n="thStatus">Статус</th>
+                <th data-i18n="thDate">Дата</th>
+                <th data-i18n="thDoneCount">Выполнили</th>
+                <th class="th-actions" data-i18n="thActions">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="tasksBody"></tbody>
+          </table>
+          <div class="empty hidden" id="tasksEmpty" data-i18n="tasksEmpty">Заданий пока нет</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-olympiads" class="tab-panel hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 data-i18n="olympiadsTitle">Все олимпиады</h2>
+          <div class="panel-tools">
+            <button type="button" class="primary-btn" id="openCreateOlympiad" data-i18n="create">Создать</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="thTask">Название</th>
+                <th data-i18n="thSubject">Предмет</th>
+                <th data-i18n="thReward">Награда</th>
+                <th data-i18n="thStatus">Статус</th>
+                <th data-i18n="thDate">Дата</th>
+                <th data-i18n="thDoneCount">Выполнили</th>
+                <th class="th-actions" data-i18n="thActions">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="olympiadsBody"></tbody>
+          </table>
+          <div class="empty" id="olympiadsEmpty" data-i18n="olympiadsEmpty">Пока олимпиад нет</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== РЕДАКТОР (создание задания/олимпиады) ===== -->
+  <div class="editor hidden" id="editor">
+    <div class="editor-top">
+      <button type="button" class="editor-close" id="editorClose" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.29 19.71 2.88 18.29 9.17 12 2.88 5.71 4.29 4.29l6.3 6.3 6.29-6.3z"/></svg>
+      </button>
+      <div class="editor-top-title" id="editorHeading">Создание задания</div>
+    </div>
+
+    <div class="editor-layout">
+      <div class="editor-main">
+        <!-- баннер -->
+        <div class="editor-banner" id="editorBanner" style="--banner:#7c3aed">
+          <div class="editor-banner-text">
+            <input class="editor-banner-title" id="editorBannerTitle" value="Заголовок" placeholder="Заголовок">
+            <input class="editor-banner-sub" id="editorBannerSub" value="Подзаголовок" placeholder="Подзаголовок">
+          </div>
+          <button type="button" class="banner-color-btn" id="bannerColorBtn" aria-label="Цвет баннера" title="Цвет">
+            <span class="banner-color-dot" id="bannerColorDot"></span>
+          </button>
+          <div class="color-pop hidden" id="colorPop">
+            <button type="button" class="color-chip" data-color="#7c3aed" style="--c:#7c3aed"></button>
+            <button type="button" class="color-chip" data-color="#1a73e8" style="--c:#1a73e8"></button>
+            <button type="button" class="color-chip" data-color="#059669" style="--c:#059669"></button>
+            <button type="button" class="color-chip" data-color="#dc2626" style="--c:#dc2626"></button>
+            <button type="button" class="color-chip" data-color="#f59e0b" style="--c:#f59e0b"></button>
+            <button type="button" class="color-chip" data-color="#0f172a" style="--c:#0f172a"></button>
+          </div>
+        </div>
+
+        <!-- карточка задания -->
+        <div class="editor-card">
+          <div class="editor-card-head">
+            <input class="editor-task-name" id="editorTaskName" placeholder="Название задания">
+            <div class="editor-reward-wrap">
+              <input class="editor-reward" id="editorReward" type="number" min="0" placeholder="0">
+              <span class="editor-reward-suffix">баллов</span>
+            </div>
+          </div>
+          <textarea class="editor-task-body" id="editorTaskBody" rows="4" placeholder="Что нужно сделать..."></textarea>
+
+          <div class="editor-photo-row">
+            <label class="photo-add-btn" for="editorPhotoInput">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2ZM8.5 13.5 11 16.51 14.5 12 19 18H5l3.5-4.5Z"/></svg>
+              <span data-i18n="addPhoto">Добавить фото</span>
+            </label>
+            <input type="file" id="editorPhotoInput" accept="image/*" hidden>
+            <div class="photo-name" id="editorPhotoName"></div>
+          </div>
+
+          <div class="editor-answer-block" id="editorAnswerBlock">
+            <label class="editor-answer-label" data-i18n="answerLabel">Ответ</label>
+            <input class="editor-answer-input" id="editorAnswerInput" placeholder="Введите ответ">
+            <div class="editor-options hidden" id="editorOptions"></div>
+            <button type="button" class="add-option-btn hidden" id="addOptionBtn" data-i18n="addOption">+ Вариант</button>
+          </div>
+        </div>
+
+        <div class="editor-footer">
+          <div class="editor-footer-left">
+            <button type="button" class="icon-btn editor-prev hidden" id="editorPrev" aria-label="Назад">‹</button>
+            <div class="editor-sections-note" id="editorSectionsNote"></div>
+            <button type="button" class="secondary-btn editor-add-section" id="editorAddSectionFooter" data-i18n="addSection">+ Раздел</button>
+          </div>
+          <button type="button" class="primary-btn editor-publish" id="editorPublish" data-i18n="finish">Завершить</button>
+        </div>
+      </div>
+
+      <!-- правая вертикальная панель -->
+      <aside class="editor-side">
+        <button type="button" class="side-btn side-btn-danger" id="editorDelete" title="Удалить">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12ZM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4Z"/></svg>
+        </button>
+        <button type="button" class="side-add" id="editorAddSection" data-i18n="addSection">+ Раздел</button>
+        <div class="side-title" data-i18n="taskType">Тип задания</div>
+        <label class="type-opt">
+          <input type="radio" name="taskType" value="choice" id="typeChoice">
+          <span class="type-radio"></span>
+          <span class="type-text" data-i18n="typeChoice">Выборочное</span>
+        </label>
+        <label class="type-opt">
+          <input type="radio" name="taskType" value="text" id="typeText" checked>
+          <span class="type-radio"></span>
+          <span class="type-text" data-i18n="typeText">Свой ответ</span>
+        </label>
+        <div class="side-title" data-i18n="rewardMode">Награда</div>
+        <label class="type-opt">
+          <input type="radio" name="rewardMode" value="auto" id="rewardAuto" checked>
+          <span class="type-radio"></span>
+          <span class="type-text" data-i18n="rewardAuto">По баллам (100 = 100 бобусов)</span>
+        </label>
+        <label class="type-opt">
+          <input type="radio" name="rewardMode" value="manual" id="rewardManual">
+          <span class="type-radio"></span>
+          <span class="type-text" data-i18n="rewardManual">Сумму выберу сам</span>
+        </label>
+      </aside>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+</div>
+
+<script src="../config.js"></script>
+<script src="../snow.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

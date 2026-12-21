@@ -1,0 +1,34 @@
+﻿name = "brainpay-api"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Сайт и API живут на одном адресе — поэтому cookie сессии работают
+# как обычные (first-party) в любом браузере.
+# Сайт лежит в одной папке app/ рядом с worker/ — без дублирующей копии.
+[assets]
+directory = "../app"
+binding = "ASSETS"
+
+# Секреты задаются командами:
+#   wrangler secret put GAS_URL
+#   wrangler secret put WORKER_SECRET
+#   wrangler secret put SESSION_SECRET
+#
+# GAS_URL — адрес веб-приложения Apps Script (как в script.js).
+# WORKER_SECRET — длинная случайная строка; тот же secret в Script Properties.
+# SESSION_SECRET — другая длинная случайная строка, только для подписи сессий.
+
+[vars]
+# Сайт и API живут на одном адресе. "null" нужен только для открытия
+# index.html напрямую с диска (file://) — для проверки.
+ALLOWED_ORIGINS = "https://brainpay-api.brainpay-api.workers.dev,null"
+PBKDF2_ITERATIONS = "100000"
+MAX_LOGIN_ATTEMPTS = "10"
+
+# Ограничение попыток входа работает и без KV (в памяти изолята),
+# но для стабильности лучше создать namespace:
+#   wrangler kv namespace create RATE
+# и раскомментировать:
+# [[kv_namespaces]]
+# binding = "RATE"
+# id = "ВСТАВЬ_ID_СЮДА"

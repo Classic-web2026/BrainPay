@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M3 Button Group — лаборатория</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+=====================================================================
+ M3 BUTTON GROUP LAB — один файл, без зависимостей (для передачи другим ИИ)
+=====================================================================
+ КОМПОНЕНТ: Material Design 3 (Expressive) «Connected Button Group», без контуров.
+ АНАТОМИЯ КНОПКИ (слева направо):
+   [ShapeBadge] [Text: Title (крупно) / Subtitle (мельче)] [Arrow →]
+   · ShapeBadge — svg 100×100, по центру слева: pentagon | octagon | cookie (волнистый круг) | hexagon | flower | diamond;
+     заливка — нежные тональные голубой / синий(индиго) / фиолетовый; случайный поворот.
+   · Arrow — минималистичная стрелка вправо, прижата к правому краю.
+ ГРУППА: кнопки соединены малым зазором; у первой/последней внешние углы большие (--r-out),
+   у внутренних углов малые (--r-in). Нажатая кнопка «морфится» в полностью скруглённую (пружинная кривая).
+ СОСТОЯНИЯ: hover = слой 8%, pressed = слой 10% + ripple, focus-visible = кольцо.
+ КЛАССЫ: .m3-bg (группа, data-o="v|h"), .m3-bg__btn, .m3-shape, .m3-text, .m3-title, .m3-sub, .m3-arrow
+ ТОКЕНЫ — CSS-переменные в :root (см. блок TOKENS). Всё настраивается из панели; кнопка
+ «Скопировать для ИИ» выдаёт готовое описание + JSON-конфиг.
+-->
+<style>
+/* ===== TOKENS ===== */
+:root{--font:"Roboto Flex","Google Sans",Roboto,"Segoe UI",system-ui,sans-serif;--spring:cubic-bezier(.34,1.56,.64,1);
+ --gap:2px;--r-out:28px;--r-in:8px;--h:84px;--padx:20px;--shape:52px;--shape-gap:16px;--t1:16px;--t2:13px;--t2-op:.72;--t1-w:600;--arrow:24px;--arrow-w:2.2;--w:420px}
+[data-theme=light]{--surface:#FEF7FF;--btn:#ECE6F0;--on:#1D1B20;--on-var:#49454F;--panel:#F3EDF7;--line:#CAC4D0}
+[data-theme=dark]{--surface:#141218;--btn:#2B2930;--on:#E6E0E9;--on-var:#CAC4D0;--panel:#211F26;--line:#49454F}
+*{box-sizing:border-box}html,body{margin:0;background:var(--surface);color:var(--on);font:14px var(--font)}
+button,input,select{font:inherit;color:inherit}
+/* ===== COMPONENT ===== */
+.m3-bg{display:flex;flex-direction:column;gap:var(--gap);width:min(var(--w),100%)}
+.m3-bg[data-o=h]{flex-direction:row;width:100%}.m3-bg[data-o=h] .m3-bg__btn{flex:1;min-width:0}
+.m3-bg__btn{position:relative;overflow:hidden;display:flex;align-items:center;gap:var(--shape-gap);min-height:var(--h);padding:0 var(--padx) 0 16px;border:0;text-align:left;cursor:pointer;
+ background:var(--btn);color:var(--on);border-radius:var(--r-in);transition:border-radius .45s var(--spring),transform .3s var(--spring);-webkit-tap-highlight-color:transparent}
+.m3-bg[data-o=v] .m3-bg__btn:first-child{border-radius:var(--r-out) var(--r-out) var(--r-in) var(--r-in)}
+.m3-bg[data-o=v] .m3-bg__btn:last-child{border-radius:var(--r-in) var(--r-in) var(--r-out) var(--r-out)}
+.m3-bg[data-o=h] .m3-bg__btn:first-child{border-radius:var(--r-out) var(--r-in) var(--r-in) var(--r-out)}
+.m3-bg[data-o=h] .m3-bg__btn:last-child{border-radius:var(--r-in) var(--r-out) var(--r-out) var(--r-in)}
+.m3-bg__btn:only-child{border-radius:var(--r-out)!important}
+.m3-bg__btn:active{border-radius:calc(var(--h)/2)!important}   /* морфинг в «пилюлю» при нажатии */
+.m3-bg__btn::before{content:"";position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity .15s;pointer-events:none}
+.m3-bg__btn:hover::before{opacity:.08}.m3-bg__btn:active::before{opacity:.1}
+.m3-bg__btn:focus-visible{outline:3px solid #6750A4;outline-offset:-3px}
+.m3-shape{flex:none;width:var(--shape);height:var(--shape)}
+.m3-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.m3-title{font-size:var(--t1);font-weight:var(--t1-w);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m3-sub{font-size:var(--t2);color:var(--on-var);opacity:var(--t2-op);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m3-arrow{flex:none;width:var(--arrow);height:var(--arrow);fill:none;stroke:currentColor;stroke-width:var(--arrow-w);stroke-linecap:round;stroke-linejoin:round;opacity:.8;transition:transform .3s var(--spring)}
+.m3-bg__btn:hover .m3-arrow{transform:translateX(4px)}
+.m3-rip{position:absolute;border-radius:50%;background:currentColor;opacity:.14;transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+/* ===== LAB (страница и панель настроек) ===== */
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;max-width:1100px;margin:0 auto;padding:24px}
+#stage{display:flex;justify-content:center;align-items:flex-start;padding:32px 8px;min-height:60vh}
+aside{background:var(--panel);border-radius:28px;padding:8px 16px 16px;max-height:calc(100vh - 48px);overflow:auto;position:sticky;top:24px}
+aside h4{margin:16px 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--on-var)}
+aside label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-top:8px;font-size:13px;align-items:center}
+aside label input[type=range]{grid-column:1/-1;width:100%;accent-color:#6750A4}
+aside select,aside input[type=text]{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px;width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;padding:8px;background:var(--surface);border-radius:14px}
+.row input[type=color]{width:100%;height:30px;border:0;padding:0;background:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips label{display:flex;gap:4px;margin:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.btns button{padding:9px 16px;border:0;border-radius:99px;background:#6750A4;color:#fff;cursor:pointer;font-weight:600}
+.btns button.alt{background:var(--btn);color:var(--on)}
+textarea{width:100%;height:120px;margin-top:8px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--on);font:11px ui-monospace,monospace;padding:8px}
+@media(max-width:820px){main{grid-template-columns:1fr}aside{position:static;max-height:none}}
+</style></head><body>
+<main><section id="stage"><div id="group" class="m3-bg"></div></section>
+<aside><div id="cfg"></div><h4>Кнопки по отдельности</h4><div id="items"></div>
+<div class="btns"><button id="shuf">Перемешать</button><button id="copyAI">Скопировать для ИИ</button><button id="copyJ" class="alt">JSON</button><button id="rst" class="alt">Сбросить</button></div>
+<textarea id="out" readonly></textarea></aside></main>
+<script>
+/* ===== ФОРМЫ: скруглённые многоугольники и «волнистый круг» (viewBox 0 0 100 100) ===== */
+const lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+function poly(n,rot,round){const R=44,P=[...Array(n)].map((_,i)=>{const a=rot+i*2*Math.PI/n;return[50+R*Math.cos(a),50+R*Math.sin(a)]});
+ return P.map((p,i)=>{const a=lerp(p,P[(i+n-1)%n],round),b=lerp(p,P[(i+1)%n],round);return(i?'L':'M')+a+' Q'+p+' '+b}).join(' ')+'Z'}
+function wavy(lobes,amp){let d='';for(let k=0;k<=240;k++){const t=k/240*2*Math.PI,r=40*(1+amp*Math.cos(lobes*t));d+=(k?'L':'M')+(50+r*Math.cos(t)).toFixed(2)+' '+(50+r*Math.sin(t)).toFixed(2)}return d+'Z'}
+const SHAPES={pentagon:poly(5,-Math.PI/2,.3),octagon:poly(8,Math.PI/8,.22),cookie:wavy(9,.07),hexagon:poly(6,0,.26),flower:wavy(6,.16),diamond:poly(4,0,.3)};
+const SHAPE_NAMES={pentagon:'Пятиугольник',octagon:'Восьмиугольник',cookie:'Волнистый круг',hexagon:'Шестиугольник',flower:'Цветок',diamond:'Ромб'};
+/* ===== ПАЛИТРА: нежные тональные голубой / синий / фиолетовый ===== */
+const PAL={light:{blue:['#D3E3FD','#BFD8FF','#C7E0FF','#CFE5FF'],indigo:['#D9DCFF','#CBD0FF','#E0E2FF','#C4CAFF'],violet:['#EADDFF','#E2D4FF','#F0E4FF','#DCCBFF']},
+ dark:{blue:['#2F4F80','#2A5A8F','#35608F','#2B4C78'],indigo:['#3F4A8C','#4A5399','#39428A','#4E58A0'],violet:['#5B478F','#654C96','#6F57A0','#573F8C']}};
+const TITLES=['Задания','МиниОлимпиады','Награды','Статистика','Настройки','Профиль','Друзья','Магазин'],
+ SUBS=['Сегодня 3 новых','Скоро начнётся','У вас 120 Bobusi','Неделя в графиках','Тема, язык, уведомления','Имя и аватар','Пригласить друга','Потратить Bobusi'];
+const ARROWS={arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',chevron:'<path d="M9 5l7 7-7 7"/>'};
+/* ===== КОНФИГ (всё, что можно менять) ===== */
+const DEF={count:4,orient:'v',width:420,gap:2,rOut:28,rIn:8,height:84,padx:20,shapeSize:52,shapeGap:16,rotate:true,pool:['pentagon','octagon','cookie'],
+ titleSize:16,titleWeight:600,subSize:13,subOpacity:72,arrow:'arrow',arrowSize:24,arrowStroke:2.2,theme:'light',palette:'mix',seed:7,btnBg:'',pageBg:''};
+let cfg=structuredClone(DEF),items=[];
+const SCHEMA=[['Группа',[['count','Кнопок','range',1,8,1],['orient','Ориентация','select',[['v','Вертикально'],['h','Горизонтально']]],['width','Ширина группы','range',240,640,1],['gap','Зазор между кнопками','range',0,16,1],['rOut','Внешний радиус','range',0,48,1],['rIn','Внутренний радиус','range',0,32,1],['height','Высота кнопки','range',56,120,1],['padx','Отступ справа','range',8,40,1]]],
+ ['Форма',[['shapeSize','Размер формы','range',32,80,1],['shapeGap','Отступ до текста','range',8,32,1],['rotate','Случайный поворот','check']]],
+ ['Текст',[['titleSize','Заголовок, px','range',12,26,1],['titleWeight','Жирность заголовка','range',400,800,50],['subSize','Подпись, px','range',10,18,1],['subOpacity','Прозрачность подписи %','range',40,100,1]]],
+ ['Стрелка',[['arrow','Иконка','select',[['arrow','Стрелка →'],['chevron','Шеврон ›'],['none','Нет']]],['arrowSize','Размер','range',16,36,1],['arrowStroke','Толщина линии','range',1,4,.1]]],
+ ['Тема',[['theme','Тема','select',[['light','Светлая'],['dark','Тёмная']]],['palette','Цвета форм','select',[['mix','Микс'],['blue','Голубые'],['indigo','Синие'],['violet','Фиолетовые']]],['btnBg','Цвет кнопок','color'],['pageBg','Цвет фона','color']]]];
+/* ===== ГЕНЕРАЦИЯ СЛУЧАЙНЫХ КНОПОК (seed → воспроизводимо) ===== */
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeItem(i){const r=rng(cfg.seed*131+i*977),k=Math.floor(r()*TITLES.length),pool=cfg.pool.length?cfg.pool:['cookie'],pals=['blue','indigo','violet'];
+ return{title:TITLES[(k+i)%TITLES.length],sub:SUBS[(k+i)%SUBS.length],shape:pool[Math.floor(r()*pool.length)],pal:cfg.palette==='mix'?pals[Math.floor(r()*3)]:cfg.palette,ci:Math.floor(r()*4),rot:Math.round(r()*360),custom:'',arrow:true}}
+function ensure(){while(items.length<cfg.count)items.push(makeItem(items.length));items.length=cfg.count}
+const color=it=>it.custom||PAL[cfg.theme][cfg.palette==='mix'?it.pal:cfg.palette][it.ci%4];
+/* ===== РЕНДЕР КОМПОНЕНТА ===== */
+const $=s=>document.querySelector(s),root=document.documentElement;
+function render(){ensure();const v=(k,x)=>root.style.setProperty(k,x);root.dataset.theme=cfg.theme;
+ v('--gap',cfg.gap+'px');v('--r-out',cfg.rOut+'px');v('--r-in',cfg.rIn+'px');v('--h',cfg.height+'px');v('--padx',cfg.padx+'px');v('--shape',cfg.shapeSize+'px');v('--shape-gap',cfg.shapeGap+'px');
+ v('--t1',cfg.titleSize+'px');v('--t1-w',cfg.titleWeight);v('--t2',cfg.subSize+'px');v('--t2-op',cfg.subOpacity/100);v('--arrow',cfg.arrowSize+'px');v('--arrow-w',cfg.arrowStroke);v('--w',cfg.width+'px');
+ cfg.btnBg?v('--btn',cfg.btnBg):root.style.removeProperty('--btn');cfg.pageBg?v('--surface',cfg.pageBg):root.style.removeProperty('--surface');
+ const g=$('#group');g.dataset.o=cfg.orient;g.innerHTML=items.map(it=>`<button class="m3-bg__btn" type="button"><svg class="m3-shape" viewBox="0 0 100 100" style="${cfg.rotate?`transform:rotate(${it.rot}deg)`:''}"><path d="${SHAPES[it.shape]}" fill="${color(it)}"/></svg><span class="m3-text"><span class="m3-title">${esc(it.title)}</span><span class="m3-sub">${esc(it.sub)}</span></span>${cfg.arrow!=='none'&&it.arrow?`<svg class="m3-arrow" viewBox="0 0 24 24">${ARROWS[cfg.arrow]}</svg>`:''}</button>`).join('');
+ $('#out').value=JSON.stringify({config:cfg,items},null,1)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* ripple (M3 state layer) */
+$('#group').addEventListener('pointerdown',e=>{const b=e.target.closest('.m3-bg__btn');if(!b)return;const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2,d=document.createElement('span');d.className='m3-rip';d.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;b.appendChild(d);setTimeout(()=>d.remove(),650)});
+/* ===== ПАНЕЛЬ НАСТРОЕК ===== */
+function buildCfg(){$('#cfg').innerHTML=SCHEMA.map(([t,f])=>`<h4>${t}</h4>`+f.map(([k,l,type,a,b,s])=>{const val=cfg[k];
+ if(type==='range')return`<label>${l}<b>${val}</b><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${val}"></label>`;
+ if(type==='check')return`<label>${l}<input type="checkbox" data-k="${k}" ${val?'checked':''}></label>`;
+ if(type==='color')return`<label>${l}<input type="color" data-k="${k}" value="${val||'#ece6f0'}"></label>`;
+ return`<label>${l}<select data-k="${k}">${a.map(([x,n])=>`<option value="${x}" ${x===val?'selected':''}>${n}</option>`).join('')}</select></label>`}).join('')).join('')
+ +`<h4>Какие формы выпадают</h4><div class="chips">${Object.keys(SHAPES).map(n=>`<label><input type="checkbox" data-pool="${n}" ${cfg.pool.includes(n)?'checked':''}>${SHAPE_NAMES[n]}</label>`).join('')}</div>`}
+function buildItems(){$('#items').innerHTML=items.map((it,i)=>`<div class="row" data-i="${i}"><input type="text" data-f="title" value="${esc(it.title)}" placeholder="Заголовок"><input type="text" data-f="sub" value="${esc(it.sub)}" placeholder="Подпись">
+ <select data-f="shape">${Object.keys(SHAPES).map(n=>`<option value="${n}" ${n===it.shape?'selected':''}>${SHAPE_NAMES[n]}</option>`).join('')}</select><input type="color" data-f="custom" value="${color(it)}" title="Свой цвет формы">
+ <label style="grid-column:1/-1;grid-template-columns:auto 1fr"><input type="checkbox" data-f="arrow" ${it.arrow?'checked':''}>Показывать стрелку</label></div>`).join('')}
+$('#cfg').addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(t.dataset.pool){cfg.pool=[...document.querySelectorAll('[data-pool]')].filter(x=>x.checked).map(x=>x.dataset.pool);return}
+ if(!k)return;cfg[k]=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value;if(t.type==='range')t.previousElementSibling.textContent=t.value;
+ const re=k==='count'||k==='palette';if(k==='palette')items.forEach(it=>{it.custom=''});render();if(re)buildItems()});
+$('#items').addEventListener('input',e=>{const t=e.target,f=t.dataset.f,i=+t.closest('.row').dataset.i;if(!f)return;items[i][f]=t.type==='checkbox'?t.checked:t.value;render()});
+$('#shuf').onclick=()=>{cfg.seed=Math.floor(Math.random()*1e6);items=[];render();buildItems()};
+$('#rst').onclick=()=>{cfg=structuredClone(DEF);items=[];render();buildCfg();buildItems()};
+const copy=t=>navigator.clipboard?.writeText(t).catch(()=>{});
+$('#copyJ').onclick=()=>copy($('#out').value);
+$('#copyAI').onclick=()=>copy(`Компонент: Material Design 3 (Expressive) Connected Button Group, без контуров, тональные кнопки.
+Кнопка: [форма-бейдж слева по центру: ${cfg.pool.join('/')}, ${cfg.shapeSize}px, нежные голубой/синий/фиолетовый, ${cfg.rotate?'случайный поворот':'без поворота'}] [Title ${cfg.titleSize}px/${cfg.titleWeight} + Subtitle ${cfg.subSize}px, непрозрачность ${cfg.subOpacity}%] [стрелка вправо «${cfg.arrow}», ${cfg.arrowSize}px, линия ${cfg.arrowStroke}].
+Группа: ${cfg.orient==='v'?'вертикальная':'горизонтальная'}, ${cfg.count} кнопок, зазор ${cfg.gap}px, высота кнопки ${cfg.height}px, внешний радиус ${cfg.rOut}px (у первой и последней), внутренний ${cfg.rIn}px. При нажатии кнопка морфится в «пилюлю» (пружинная кривая cubic-bezier(.34,1.56,.64,1)); hover — слой 8%, pressed — 10% + ripple.
+Тема: ${cfg.theme}. Эталонная реализация и CSS-токены — в приложенном HTML-файле (блоки TOKENS и COMPONENT).
+Конфиг:
+${$('#out').value}`);
+render();buildCfg();buildItems();
+</script></body></html>
